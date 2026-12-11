@@ -370,6 +370,38 @@ nonisolated struct OutatimeTests {
         #expect(store.entries.last?.end == at(13))
     }
 
+    /// Undo in the Logbook puts back only the blocks the step touched: a timer started from the menu since then stays.
+    @Test @MainActor func undoRestoresOnlyWhatTheStepTouched() {
+        let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "outatime-test-\(UUID().uuidString)/data.json"))
+        let undo = UndoManager()
+        undo.groupsByEvent = false  // no run loop turns here to close the groups
+        let a = Entry(activity: .work, start: at(9), end: at(12)), b = Entry(activity: .lunch, start: at(12), end: at(13))
+        store.entries = [a, b]
+
+        undo.beginUndoGrouping()
+        store.undoable(undo) { store.delete([a.id]); store.setActivity([b.id], .break) }
+        undo.endUndoGrouping()
+        store.start(.work)  // not a Logbook step
+        #expect(undo.canUndo)
+
+        undo.undo()
+        #expect(Set(store.entries.filter { !$0.isRunning }) == [a, b])
+        #expect(store.running != nil)
+
+        undo.redo()
+        #expect(store.entries.filter { !$0.isRunning }.map(\.activity) == [.break])
+        #expect(store.running != nil)
+
+        // An edit made in a block's popover is one step, recorded when it closes.
+        let before = store.entries.first { !$0.isRunning }!
+        store.binding(for: before).wrappedValue.notes = ["typed"]
+        undo.beginUndoGrouping()
+        store.record(undo, was: before)
+        undo.endUndoGrouping()
+        undo.undo()
+        #expect(store.entries.first { $0.id == before.id }?.notes == [])
+    }
+
     /// Work runs a focus round, Break a short one; the break after every 4th finished focus round is long.
     @Test func tomatoRounds() throws {
         let p = Pomodoro(focus: 25 * 60, shortBreak: 5 * 60, longBreak: 15 * 60)

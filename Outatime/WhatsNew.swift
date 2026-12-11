@@ -18,6 +18,10 @@ enum WhatsNew {
 
     /// Newest first.
     static let releases = [
+        Release(version: "1.4.2", new: [
+            Item(symbol: "arrow.uturn.backward", color: .blue, title: "Undo in the Logbook",
+                 detail: "Press ⌘Z to take back a delete, a move or resize, a new client or activity, a template or an edit, and ⇧⌘Z to redo it."),
+        ]),
         Release(version: "1.4.1", fixed: [
             Item(symbol: "flag.pattern.checkered", color: .indigo, title: "Deleting objectives",
                  detail: "Deleting an objective no longer crashes Outatime."),

@@ -7100,6 +7100,52 @@
         }
       }
     },
+    "Press ⌘Z to take back a delete, a move or resize, a new client or activity, a template or an edit, and ⇧⌘Z to redo it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drück ⌘Z, um ein Löschen, Verschieben oder Ändern der Länge, einen neuen Kunden oder eine neue Aktivität, eine Vorlage oder eine Bearbeitung zu widerrufen, und ⇧⌘Z, um es zu wiederholen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa ⌘Z para deshacer una eliminación, un movimiento o cambio de duración, un nuevo cliente o actividad, una plantilla o una edición, y ⇧⌘Z para rehacerlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez sur ⌘Z pour annuler une suppression, un déplacement ou redimensionnement, un nouveau client ou une nouvelle activité, un modèle ou une modification, et sur ⇧⌘Z pour rétablir."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premi ⌘Z per annullare un’eliminazione, uno spostamento o un ridimensionamento, un nuovo cliente o una nuova attività, un modello o una modifica, e ⇧⌘Z per ripeterlo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘Zで削除、移動やサイズ変更、クライアントやアクティビティの変更、テンプレート、編集を取り消せます。⇧⌘Zでやり直せます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressione ⌘Z para desfazer uma exclusão, uma movimentação ou redimensionamento, um novo cliente ou atividade, um modelo ou uma edição, e ⇧⌘Z para refazer."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 ⌘Z 可撤销删除、移动或调整时长、更改客户或活动、应用模板或编辑，按 ⇧⌘Z 可重做。"
+          }
+        }
+      }
+    },
     "Previous Day": {
       "localizations": {
         "de": {
@@ -10594,6 +10640,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用菜单中的计时器按钮打开。每轮结束时都会发送通知，可帮你切换记录。"
+          }
+        }
+      }
+    },
+    "Undo in the Logbook": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widerrufen im Logbuch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer en la Bitácora"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler dans le Journal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla nel Diario"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日誌で取り消し"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desfazer no Diário de bordo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在日志中撤销"
           }
         }
       }

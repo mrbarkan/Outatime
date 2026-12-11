@@ -615,6 +615,10 @@
   "es": "Pulsa Suprimir en la Bitácora para quitar los bloques seleccionados.",
   "pt-BR": "Pressione Delete no Diário de bordo para remover os blocos selecionados."
  },
+ "Press ⌘Z to take back a delete, a move or resize, a new client or activity, a template or an edit, and ⇧⌘Z to redo it.": {
+  "es": "Pulsa ⌘Z para deshacer una eliminación, un movimiento o cambio de duración, un nuevo cliente o actividad, una plantilla o una edición, y ⇧⌘Z para rehacerlo.",
+  "pt-BR": "Pressione ⌘Z para desfazer uma exclusão, uma movimentação ou redimensionamento, um novo cliente ou atividade, um modelo ou uma edição, e ⇧⌘Z para refazer."
+ },
  "Previous Day": {
   "es": "Día anterior",
   "pt-BR": "Dia anterior"
@@ -918,6 +922,10 @@
  "Turn it on with the timer button in the menu. Each round ends with a notification that can switch the tracker for you.": {
   "es": "Actívalo con el botón del temporizador en el menú. Cada ronda termina con una notificación que puede cambiar el registro por ti.",
   "pt-BR": "Ative pelo botão de timer no menu. Cada rodada termina com uma notificação que pode trocar o registro para você."
+ },
+ "Undo in the Logbook": {
+  "es": "Deshacer en la Bitácora",
+  "pt-BR": "Desfazer no Diário de bordo"
  },
  "Updates": {
   "es": "Actualizaciones",

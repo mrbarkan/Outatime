@@ -407,6 +407,54 @@ final class Store {
         entries.removeAll { $0.id == id }
     }
 
+    // MARK: Undo
+
+    /// Runs `change` as a step the Logbook's Undo can take back. Undo puts back only the blocks it touched, so a timer
+    /// started or stopped from the menu since then is left alone; Redo puts them back the way `change` left them.
+    func undoable(_ undo: UndoManager?, _ change: () -> Void) {
+        let before = entries
+        change()
+        register(undo, from: before, to: entries)
+    }
+
+    /// One step for the edits made to a block in its popover, from how it was when the popover opened. A block
+    /// deleted from the popover already has its own step.
+    func record(_ undo: UndoManager?, was: Entry) {
+        guard let now = entries.first(where: { $0.id == was.id }) else { return }
+        register(undo, from: [was], to: [now])
+    }
+
+    private func register(_ undo: UndoManager?, from before: [Entry], to after: [Entry]) {
+        guard let undo else { return }
+        let old = Dictionary(before.map { ($0.id, $0) }) { a, _ in a }
+        let new = Dictionary(after.map { ($0.id, $0) }) { a, _ in a }
+        let touched = Set(old.keys).union(new.keys).filter { old[$0] != new[$0] }
+        guard !touched.isEmpty else { return }
+        register(undo, restore: touched.map { ($0, old[$0]) }, redo: touched.map { ($0, new[$0]) })
+    }
+
+    private func register(_ undo: UndoManager, restore: [(Entry.ID, Entry?)], redo: [(Entry.ID, Entry?)]) {
+        undo.registerUndo(withTarget: self) { store in
+            store.put(restore)
+            store.register(undo, restore: redo, redo: restore)
+        }
+    }
+
+    /// Each block as given, or gone where it's nil. One save.
+    private func put(_ blocks: [(Entry.ID, Entry?)]) {
+        var all = entries
+        for (id, e) in blocks {
+            let i = all.firstIndex { $0.id == id }
+            switch (i, e) {
+            case let (i?, e?): all[i] = e
+            case let (i?, nil): all.remove(at: i)
+            case let (nil, e?): all.append(e)
+            case (nil, nil): break
+            }
+        }
+        entries = all
+    }
+
     // MARK: Several blocks at once (one save each)
 
     func delete(_ ids: Set<Entry.ID>) {

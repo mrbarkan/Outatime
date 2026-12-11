@@ -14,6 +14,7 @@ struct EditorView: View {
     @AppStorage("bankSince") private var bankSince = 0.0
     @FocusState private var sidebarFocused: Bool
     @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.undoManager) private var undo
     private static let zoomLevels = [40.0, 56, 84, 126, 189]
 
     var body: some View {
@@ -94,7 +95,7 @@ struct EditorView: View {
             }
             ToolbarItemGroup {
                 Button("Hours Bank", systemImage: "building.columns") { store.editingBank = true }
-                Button("Add Entry", systemImage: "plus") { store.addEntry(on: day) }
+                Button("Add Entry", systemImage: "plus") { store.undoable(undo) { store.addEntry(on: day) } }
                 Menu("Templates", systemImage: "doc.on.doc") {
                     Button("Save Day as Template…") { templateName = ""; naming = true }
                         .disabled(dayEntries.isEmpty)
@@ -102,7 +103,7 @@ struct EditorView: View {
                     ForEach(store.templates) { t in
                         Menu(t.name) {
                             Button("Apply to This Day") {
-                                if dayEntries.isEmpty { store.apply(t, to: day) } else { pendingTemplate = t }
+                                if dayEntries.isEmpty { store.undoable(undo) { store.apply(t, to: day) } } else { pendingTemplate = t }
                             }
                             Button("Delete Template", role: .destructive) { store.templates.removeAll { $0.id == t.id } }
                         }
@@ -141,7 +142,7 @@ struct EditorView: View {
         }
         .confirmationDialog("Replace this day's entries with “\(pendingTemplate?.name ?? "")”?",
                             isPresented: Binding(get: { pendingTemplate != nil }, set: { if !$0 { pendingTemplate = nil } })) {
-            Button("Replace", role: .destructive) { if let t = pendingTemplate { store.apply(t, to: day) } }
+            Button("Replace", role: .destructive) { if let t = pendingTemplate { store.undoable(undo) { store.apply(t, to: day) } } }
         }
         .sheet(isPresented: Binding(get: { store.editingObjectives }, set: { store.editingObjectives = $0 })) { ObjectivesView() }
         .sheet(isPresented: Binding(get: { store.editingBank }, set: { store.editingBank = $0 })) { HoursBankView() }
@@ -270,6 +271,7 @@ private struct DayTimeline: View {
     let entries: [Entry]
     @Binding var selection: Set<Entry.ID>
     @State private var anchor: Entry.ID?  // where a ⇧-click range starts
+    @Environment(\.undoManager) private var undo
     @AppStorage("hourHeight") private var hourHeight = 56.0
     private let gutter: CGFloat = 48
 
@@ -297,7 +299,7 @@ private struct DayTimeline: View {
                                       hourHeight: hourHeight, floor: floors[entry.id] ?? 0, selected: selected,
                                       // Right-clicking a selected block acts on the whole selection.
                                       actionIDs: selected ? selection : [entry.id],
-                                      onClick: { select(entry.id, $0) }, onDelete: { store.delete(entry.id) })
+                                      onClick: { select(entry.id, $0) }, onDelete: { store.undoable(undo) { store.delete(entry.id) } })
                             .padding(.leading, gutter).padding(.trailing, 12)
                     }
                 }
@@ -306,7 +308,7 @@ private struct DayTimeline: View {
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { p in
                     let minutes = (((p.y - 10) / hourHeight * 4).rounded(.down) * 15).clamped(to: 0...(23 * 60))
-                    store.addEntry(on: day, at: dayStart.addingTimeInterval(minutes * 60))
+                    store.undoable(undo) { store.addEntry(on: day, at: dayStart.addingTimeInterval(minutes * 60)) }
                 }
                 .onTapGesture { selection = [] }
             }
@@ -314,7 +316,7 @@ private struct DayTimeline: View {
             .background {
                 Button { selection = Set(entries.map(\.id)) } label: { EmptyView() }.keyboardShortcut("a")
                 Button { selection = [] } label: { EmptyView() }.keyboardShortcut(.cancelAction).disabled(selection.isEmpty)
-                Button { store.delete(selection); selection = [] } label: { EmptyView() }
+                Button { store.undoable(undo) { store.delete(selection) }; selection = [] } label: { EmptyView() }
                     .keyboardShortcut(.delete, modifiers: []).disabled(selection.isEmpty)
             }
             .overlay {
@@ -349,21 +351,22 @@ enum BlockClick { case plain, toggle, extend }
 private struct BlockActions: View {
     @Environment(Store.self) private var store
     let ids: Set<Entry.ID>
+    let undo: UndoManager?  // the Logbook window's; a context menu's own environment may not carry it
     let onDelete: () -> Void
 
     var body: some View {
         // Clients only go on billable blocks, so the menu is offered when there's one among them.
         if !store.activeProfiles.isEmpty, store.entries.contains(where: { ids.contains($0.id) && $0.activity.billable }) {
             Menu("Client") {
-                Button("No client") { store.assign(ids, to: nil) }
-                ForEach(store.activeProfiles) { p in Button(p.name) { store.assign(ids, to: p.id) } }
+                Button("No client") { store.undoable(undo) { store.assign(ids, to: nil) } }
+                ForEach(store.activeProfiles) { p in Button(p.name) { store.undoable(undo) { store.assign(ids, to: p.id) } } }
             }
         }
         Menu("Activity") {
-            ForEach(Activity.allCases) { a in Button(a.label, systemImage: a.symbol) { store.setActivity(ids, a) } }
+            ForEach(Activity.allCases) { a in Button(a.label, systemImage: a.symbol) { store.undoable(undo) { store.setActivity(ids, a) } } }
         }
         Divider()
-        Button("Delete", role: .destructive) { store.delete(ids); onDelete() }
+        Button("Delete", role: .destructive) { store.undoable(undo) { store.delete(ids) }; onDelete() }
     }
 }
 
@@ -382,6 +385,8 @@ private struct TimelineBlock: View {
     @State private var dragMode: BlockDrag.Mode?
     @State private var hovering = false
     @State private var editing = false
+    @State private var opened: Entry?  // the block as its popover found it: closing the popover makes one undo step
+    @Environment(\.undoManager) private var undo
 
     var body: some View {
         let e = draft ?? entry
@@ -432,10 +437,10 @@ private struct TimelineBlock: View {
             .gesture(drag(entry.isRunning ? .start : .move))
             // Double-click cuts a 15-minute break in at that spot (it waits out the double-click before opening the editor).
             .onTapGesture(count: 2, coordinateSpace: .named("timeline")) { p in
-                store.insert(.break, at: dayStart + (((p.y - 10) / hourHeight * 12).rounded(.down) * 300), length: 900)
+                store.undoable(undo) { store.insert(.break, at: dayStart + (((p.y - 10) / hourHeight * 12).rounded(.down) * 300), length: 900) }
             }
             .onTapGesture(perform: click)
-            .contextMenu { BlockActions(ids: actionIDs) { onClick(.plain) } }
+            .contextMenu { BlockActions(ids: actionIDs, undo: undo) { onClick(.plain) } }
             .overlay { if selected { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 2) } }
             .onAppear { if store.justAdded == entry.id { store.justAdded = nil; editing = true } }
             .onHover { hovering = $0 }
@@ -452,6 +457,9 @@ private struct TimelineBlock: View {
             }
             .shadow(color: .black.opacity(dragging ? 0.25 : 0), radius: 6, y: 2)
             .popover(isPresented: $editing) { EntryForm(entry: $entry) { editing = false; onDelete() } }
+            .onChange(of: editing) {
+                if editing { opened = entry } else if let opened { store.record(undo, was: opened); self.opened = nil }
+            }
             .offset(y: top)
             .zIndex(dragging ? 2 : 0)
     }
@@ -505,12 +513,14 @@ private struct TimelineBlock: View {
                 let d = moved(g, mode, drop: true)
                 // ponytail: with ⌥ a shared border drags the neighbour with it, but only on release — writing the
                 // store per pointer move would save the file at 60 Hz. BlockDrag keeps the neighbour ≥ 5 min long.
-                if Self.together, var n = BlockDrag.neighbour(of: entry, mode, in: others) {
-                    if mode == .start { n.end = d.start } else { n.start = d.end! }
-                    store.binding(for: n).wrappedValue = n
-                }
                 withAnimation(.snappy(duration: 0.2)) {
-                    entry = d
+                    store.undoable(undo) {
+                        if Self.together, var n = BlockDrag.neighbour(of: entry, mode, in: others) {
+                            if mode == .start { n.end = d.start } else { n.start = d.end! }
+                            store.binding(for: n).wrappedValue = n
+                        }
+                        entry = d
+                    }
                     draft = nil
                     dragMode = nil
                 }
